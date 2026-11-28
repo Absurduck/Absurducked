@@ -6,36 +6,32 @@ import re
 from bs4 import BeautifulSoup as bs
 
 class GeniusScraper:
-    def __init__(self, query, num_pages, branch):
+    def __init__(self, query, branch):
         self.query = query
-        self.scraper = cloudscraper.create_scraper()
-        self.num_pages = num_pages
+        self.scraper = cloudscraper.create_scraper(delay=10, browser={'custom': HEADERS['User-Agent']})
         self.branch = branch
         self.current_index = 0
-        self.songs_matched = self.get_songs()
+        self.songs_matched = self.get_matches()
         self.songs_markup = None
         self.info_markup = self.get_info_markup()
         self.get_songs_markup()
+        self.song_info = {}
+        self.album_info = {}
         
-    def get_songs(self):
+    def get_matches(self):
         songs_matched = {}
         counter = 1
-        with self.scraper as s:
-            for page in range(1, self.num_pages + 1): # 10 songs per page
-                url = f'{BASE_GENIUS}/{self.branch}?page={page}&q={self.query.strip()}'
-                r = s.get(url, headers=HEADERS)
-                if r.status_code == 200:
-                    parsed_json = json.loads(r.text)
-                    for hit in parsed_json['response']['sections'][0]['hits']:
-                        #number: [full_title, link, photo, album_photo, id]
-                        songs_matched[str(counter)] = [
-                                            hit['result']['full_title'].replace('by', '-'),
-                                            hit['result']['url'],
-                                            hit['result']['song_art_image_url'],
-                                            hit['result']['header_image_url'],
-                                            hit['result']['id']
-                                            ]
-                        counter += 1
+        with self.scraper as s: # 10 songs per page
+            url = f'{BASE_GENIUS}search/{self.branch}?page=1&per_page=10&q={self.query.strip()}'
+            r = s.get(url)
+            if r.status_code == 200:
+                parsed_json = json.loads(r.text)
+                for hit in parsed_json['response']['sections'][0]['hits']:
+                    songs_matched[str(counter)] = [
+                                        hit['result']['full_title'].replace('by', '-'),
+                                        hit['result']['id']
+                                        ]
+                    counter += 1
         return songs_matched
 
     def get_songs_markup(self):
@@ -53,7 +49,7 @@ class GeniusScraper:
         if self.branch == 'song':
             markup.row(types.InlineKeyboardButton(text='Genius ✅', callback_data='genius_search'),
                         types.InlineKeyboardButton(text='أنغامي ☑️', callback_data='anghami_search'))
-            markup.row(types.InlineKeyboardButton(text='Songtell ☑️ (For songs meanings!)', callback_data='st_search'))
+            # markup.row(types.InlineKeyboardButton(text='Songtell ☑️ (For songs meanings!)', callback_data='st_search'))
         markup.row(types.InlineKeyboardButton(text='Close', callback_data='result_no'))
         self.songs_markup = markup
     
@@ -66,66 +62,38 @@ class GeniusScraper:
             ])
         return markup
     
-    
-class GeniusSong:
-    def __init__(self, song_info): # [full_title, link, photo, album_photo, id]
-        self.title, self.link, self.photo, self.album_photo, self.id = song_info
-        self.scraper = cloudscraper.create_scraper()
-        self.lyrics = None
-        self.about = None
-        self.album_name = None
-        self.album_tracks = {}
-        self.get_song()
-        
-    def get_song(self):
-        r = self.scraper.get(self.link, headers=HEADERS)
+    async def get_song(self, song_id):
+        r = self.scraper.get(f'{BASE_GENIUS}songs/{song_id}', headers=HEADERS)
         if r.status_code == 200:
-            # get lyrics
-            soup = bs(r.content, features='lxml')
-            try:
-                lyrics_raw = soup.find("div", class_=re.compile("^lyrics$|Lyrics__Root"))
-                lyrics_raw.find("div", class_=re.compile("^LyricsHeader")).decompose()
-                lyrics_raw.find("div", class_=re.compile("^LyricsFooter__Container")).decompose()
-                lyrics_raw.find("div", class_=re.compile("^RightSidebar__Container")).decompose()
-            except:
-                pass
-            if lyrics_raw == None:
-                lyrics_raw = soup.find('div', class_=re.compile("^LyricsPlaceholder__Message")) # instrumental
-            lyrics_fixed = str(lyrics_raw).replace('<br/>', '\n')
-            convert = bs(lyrics_fixed, features='lxml')
-            lyrics = convert.text # final lyrics
-            self.lyrics = lyrics
-        
-            # get about
-            about  = 'Sorry, couldn\'t find data.'
-            try:
-                about = soup.find('div', class_= re.compile("^SongDescription__Content")).get_text()
-            except:
-                pass
-            self.about = about
-        
-            # get album
-            tracks = {}
-            album_name = 'Sorry, couldn\'t find data.'
-            try:
-                album_name = soup.find('a', class_=re.compile("^PrimaryAlbum__Title")).get_text()
-            except:
-                pass
-            try:
-                album_tracks = soup.find('ol', class_= re.compile("^AlbumTracklist__Container"))
-                if album_tracks != None:
-                    for i, li in enumerate(soup.find_all('li', class_=re.compile("^AlbumTracklist__Track"))):
-                        x = li.get_text()
-                        if re.search("\d", x) == None:
-                            li.decompose()
-                        if li.div.a != None:
-                            #Number : [name, link]
-                            tracks[str(i)] = [li.div.get_text(), li.div.a['href']]
-                        else:
-                            tracks[str(i)] = [li.div.get_text(), self.link]
-            except:
-                pass
+            parsed_json = json.loads(r.text)['response']['song']
+            self.song_info['id'] = song_id
+            self.song_info['full_title'] = parsed_json['full_title'].replace('by', '-')
+            self.song_info['description'] = parsed_json['description_preview']
+            self.song_info['image'] = parsed_json['song_art_image_url']
+            self.song_info['date'] = parsed_json['release_date_for_display']
+            if parsed_json.get('album'):
+                self.song_info['album_path'] = parsed_json['album']['url'].split('genius.com')[1] 
             
-            self.album_name = album_name
-            self.album_tracks = tracks
+        ly = self.scraper.get(f'https://genius.com/songs/{song_id}/embed.js', headers=HEADERS)
+        if ly.status_code == 200:
+            pattern = r'<div class=\\\\\\"rg_embed_body\\\\\\">.*?div>'
+            match = re.search(pattern, ly.text)
+            if match:
+                matched = match.group(0)
+                clean = matched.replace('\\\\\\', '').replace('\\\\', '\\').replace('\\/', '/').replace('<br>', '\n').replace('\\n', '')
+                soup = bs(clean, features='lxml')
+                lyrics = soup.text.strip()
+                self.song_info['lyrics'] = lyrics
         
+        if "album_path" in self.song_info:
+            album = self.scraper.get(f'{BASE_GENIUS}page_data/album?page_path={self.song_info["album_path"]}', headers=HEADERS)
+            if album.status_code == 200:
+                parsed_json = json.loads(album.text)['response']['page_data']
+                self.album_info['image'] = parsed_json['album']['cover_art_url']
+                self.album_info['name'] = parsed_json['album']['name']
+                self.album_info['description'] = parsed_json['album']['description_preview']
+                self.album_info['date'] = parsed_json['album']['release_date_for_display']
+                tracks = {}
+                for i, track in enumerate(parsed_json['album_appearances']):
+                    tracks[str(i)] = [track['song']['title'], track['song']['id']]
+                self.album_info['tracks'] = tracks

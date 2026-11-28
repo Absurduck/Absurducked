@@ -9,7 +9,7 @@ from constants import BASE_ANGHAMI, HEADERS
 class AnghamiScraper:
     def __init__(self, query):
         self.query = query
-        self.scraper = cloudscraper.create_scraper()
+        self.scraper = cloudscraper.create_scraper(delay=10, browser={'custom': HEADERS['User-Agent']})
         self.songs_matched = {}
         self.songs_markup = self.get_songs()
         self.lyrics = None
@@ -35,18 +35,18 @@ class AnghamiScraper:
             markup.row(types.InlineKeyboardButton(text='لم يتم العثور على نتائج', callback_data='ignore')) 
         markup.row(types.InlineKeyboardButton(text='Genius ☑️', callback_data='genius_search'),
                     types.InlineKeyboardButton(text='أنغامي ✅', callback_data='anghami_search'))
-        markup.row(types.InlineKeyboardButton(text='Songtell ☑️ (For songs meanings!)', callback_data='st_search'))
+        # markup.row(types.InlineKeyboardButton(text='Songtell ☑️ (For songs meanings!)', callback_data='st_search'))
         markup.row(types.InlineKeyboardButton(text='إغلاق', callback_data='result_no'))
         return markup
     
     def get_data(self, song_selected):
         photo_url = 'https://angartwork.anghcdn.co/?id=' + str(self.songs_matched[song_selected][1])
         lyrics_url = 'https://kalimat.anghami.com/lyrics/' + str(self.songs_matched[song_selected][0])
-        r = self.scraper.get(lyrics_url, headers=HEADERS)
+        r = self.scraper.get(lyrics_url)
         if r.status_code == 200:
             soup_ar = bs(r.content, 'lxml')
             try:
-                lyrics = self.songs_matched[song_selected][2].split('-')[0].strip() + ' | كلمات:\n\n' + soup_ar.find('pre', class_=re.compile("^lyrics-body")).text
+                lyrics = self.songs_matched[song_selected][2].split('-')[0].strip() + ' | كلمات:\n\n' + soup_ar.find('div', class_=re.compile("lyrics_body$")).text
             except AttributeError:
                 lyrics = self.songs_matched[song_selected][2].split('-')[0].strip() + ' | كلمات:\n\n' + soup_ar.find('h4', class_=re.compile("^error-page")).text
         

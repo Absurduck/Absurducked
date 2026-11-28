@@ -1,0 +1,15 @@
+# Python bytecode & cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments & secrets
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+env/
+
+# VS Code
+.vscode/

@@ -5,7 +5,7 @@ from datetime import datetime
 from constants import API_KEY, CHATID, HEADERS
 
 from messageContext import MessageContext
-from genius import GeniusScraper, GeniusSong
+from genius import GeniusScraper
 from anghami import AnghamiScraper
 from songtell import SongTellScraper
 from almaany import AlmaanyScraper
@@ -28,8 +28,8 @@ import sys
 
 import json
 
-from server import server
-server()
+# from server import server
+# server()
 
 bot = AsyncTeleBot(API_KEY)
 
@@ -82,6 +82,8 @@ async def sp(message):
 # --- OTD ---    
 @bot.message_handler(commands=['otd'])
 async def otd(message):
+    await bot.reply_to(message, 'Feature under maintenance.')
+    return
     if (message.chat.id not in msg.keys()):
         msg[message.chat.id] = MessageContext(message)
     await bot.send_chat_action(message.chat.id, action='typing')
@@ -95,6 +97,8 @@ async def otd(message):
 # --- BOOK ---    
 @bot.message_handler(commands=['book'])
 async def book(message):
+    await bot.reply_to(message, 'Feature under maintenance.')
+    return
     if (message.chat.id not in msg.keys()):
         msg[message.chat.id] = MessageContext(message)
     await bot.send_chat_action(message.chat.id, action='typing')
@@ -117,7 +121,7 @@ async def from_lyric(message):
     if len(message.text.removeprefix('/ly')) == 0:
         await bot.reply_to(message, 'To use the feature:\n/ly song name artist name\nExample:\n/ly bloodhail have a nice life')
         return
-    msg[message.chat.id].serched['genius'] = GeniusScraper(message.text.removeprefix('/ly '), 1, 'song')
+    msg[message.chat.id].serched['genius'] = GeniusScraper(message.text.removeprefix('/ly '), 'song')
     await bot.send_message(msg[message.chat.id].chat_id, 'Choose your song:', reply_markup= msg[message.chat.id].serched['genius'].songs_markup, reply_to_message_id=message.message_id)
     await chat(message)
     
@@ -129,7 +133,7 @@ async def from_lyric(message):
     if len(message.text.removeprefix('/from_lyric')) == 0:
         await bot.reply_to(message, 'To use the feature:\n/from_lyric {lyrics you remember}\nExample:\n/from_lyric someday I wanna lay down like god did on sunday')
         return
-    msg[message.chat.id].serched['genius'] = GeniusScraper(message.text.removeprefix('/from_lyric '), 1, 'lyric')
+    msg[message.chat.id].serched['genius'] = GeniusScraper(message.text.removeprefix('/from_lyric '), 'lyric')
     await bot.send_message(msg[message.chat.id].chat_id, 'Choose your song:', reply_markup= msg[message.chat.id].serched['genius'].songs_markup, reply_to_message_id=message.message_id)
     await chat(message)
     
@@ -153,6 +157,8 @@ async def from_lyric(message):
 
 @bot.message_handler(commands=['maana'])
 async def reply(message):
+    await bot.reply_to(message, 'Feature under maintenance.')
+    return
     if (message.chat.id not in msg.keys()):
         msg[message.chat.id] = MessageContext(message)
     await bot.send_chat_action(message.chat.id, action='typing')
@@ -211,7 +217,7 @@ async def reply(message):
         msg[message.chat.id] = MessageContext(message)
     await bot.send_chat_action(message.chat.id, action='typing')
     if len(message.text.removeprefix('/subs_ar')) == 0:
-        await bot.reply_to(message, 'To use the feature:\n/subs movie name')
+        await bot.reply_to(message, 'To use the feature:\n/subs_ar اسم الفيلم')
         return
     msg[message.chat.id].serched['subs'] = OSubs(message.text.removeprefix('/subs_ar '), lang='ara')
     await msg[message.chat.id].serched['subs'].get_matched()
@@ -357,15 +363,17 @@ async def callback_data(call):
             await bot.send_chat_action(call.message.chat.id, action='typing')
             await bot.delete_message(call.message.chat.id, call.message.message_id)
             song_selected = call.data.removeprefix('selected')
-            msg[call.message.chat.id].serched['genius_song'] = GeniusSong(msg[call.message.chat.id].serched['genius'].songs_matched[song_selected]) 
-            lyrics = msg[call.message.chat.id].serched['genius_song'].title.split('-')[0].strip() + ' | Lyrics:\n\n' + msg[call.message.chat.id].serched['genius_song'].lyrics
+            # msg[call.message.chat.id].serched['genius_song'] = GeniusSong(msg[call.message.chat.id].serched['genius'].songs_matched[song_selected]) 
+            target = msg[call.message.chat.id].serched['genius']
+            await target.get_song(msg[call.message.chat.id].serched['genius'].songs_matched[song_selected][1])
+            lyrics = target.song_info.get('full_title', '').strip() + ' | Lyrics:\n\n' + target.song_info.get('lyrics', '')
             if len(lyrics) <= 1024: # media with caption (1024 telegram's limit)  
-                await bot.send_photo(call.message.chat.id, msg[call.message.chat.id].serched['genius_song'].photo, caption=lyrics, reply_markup= msg[call.message.chat.id].serched['genius'].info_markup, reply_to_message_id=call.message.reply_to_message.message_id)
+                await bot.send_photo(call.message.chat.id, target.song_info.get('image', ''), caption=lyrics, reply_markup= msg[call.message.chat.id].serched['genius'].info_markup, reply_to_message_id=call.message.reply_to_message.message_id)
             elif len(lyrics) > 1024 and len(lyrics) <= 4096: # media alone, normal message (4096 telegram's limit)  
-                await bot.send_photo(call.message.chat.id, msg[call.message.chat.id].serched['genius_song'].photo, reply_to_message_id=call.message.reply_to_message.message_id)
+                await bot.send_photo(call.message.chat.id, target.song_info.get('image', ''), reply_to_message_id=call.message.reply_to_message.message_id)
                 await bot.send_message(call.message.chat.id, lyrics, reply_markup = msg[call.message.chat.id].serched['genius'].info_markup)
             elif len(lyrics) > 4096: # media alone
-                await bot.send_photo(call.message.chat.id, msg[call.message.chat.id].serched['genius_song'].photo, reply_to_message_id=call.message.reply_to_message.message_id)
+                await bot.send_photo(call.message.chat.id, target.song_info.get('image', ''), reply_to_message_id=call.message.reply_to_message.message_id)
                 for x in range(0, len(lyrics), 4096): # multiple messages for > 4096 (telegram's limit)
                     await bot.send_message(chat_id=call.message.chat.id, text=lyrics[x:x+4096])
                 long_markup = types.InlineKeyboardMarkup([[types.InlineKeyboardButton(text='About the song', callback_data='info_about'),
@@ -379,16 +387,20 @@ async def callback_data(call):
         
         if call.data == 'info_about':
             await bot.send_chat_action(call.message.chat.id, action='typing')
-            await bot.send_message(chat_id=call.message.chat.id, text='About the song:\n' + msg[call.message.chat.id].serched['genius_song'].about, reply_to_message_id=call.message.message_id)
-
+            await bot.send_message(chat_id=call.message.chat.id, text=f'About the song:\n{msg[call.message.chat.id].serched["genius"].song_info.get("description", "Not available")}\n\nRelease Date: {msg[call.message.chat.id].serched["genius"].song_info.get("date", "Not available")}', reply_to_message_id=call.message.message_id)
+            return
+        
         if call.data == 'info_album':
             await bot.send_chat_action(call.message.chat.id, action='typing')
-            album_text, tracks = msg[call.message.chat.id].serched['genius_song'].album_name, msg[call.message.chat.id].serched['genius_song'].album_tracks
+            if not msg[call.message.chat.id].serched["genius"].album_info:
+                await bot.answer_callback_query(callback_query_id=call.id, text="No album info available.")
+                return
+            album_text, tracks = f'{msg[call.message.chat.id].serched["genius"].album_info.get("name", "")}\n\nRelease Date: {msg[call.message.chat.id].serched["genius"].album_info.get("date", "Not available")}', msg[call.message.chat.id].serched["genius"].album_info.get("tracks", {})
             markup = types.InlineKeyboardMarkup()
             for track in tracks.keys():
                 markup.row(types.InlineKeyboardButton(text= tracks[track][0], callback_data='album' + track))
             markup.row(types.InlineKeyboardButton(text='Done', callback_data='click_done'))
-            await bot.send_photo(chat_id=call.message.chat.id, photo=msg[call.message.chat.id].serched['genius_song'].album_photo, caption=album_text, reply_markup=markup, reply_to_message_id=call.message.message_id)
+            await bot.send_photo(chat_id=call.message.chat.id, photo=msg[call.message.chat.id].serched['genius'].album_info.get('image', ''), caption=album_text, reply_markup=markup, reply_to_message_id=call.message.message_id)
         
 
         if call.data == 'genius_search':
@@ -589,7 +601,6 @@ async def callback_data(call):
                 await bot.send_message(call.message.chat.id, 'Done!')
             finally:
                 msg[call.message.chat.id].user_free = True
-                return
             
         # if call.data.startswith('ep_subs'):
         #     msg[call.message.chat.id].serched['subs'].selected_episode = int(call.data.removeprefix('ep_subs'))

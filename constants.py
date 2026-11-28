@@ -1,37 +1,39 @@
 import os
+from dotenv import load_dotenv
+load_dotenv()
 
 HEADERS = {
-    'User-Agent' : 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/110.0.0.0 Safari/537.36',
+    'User-Agent' : 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36',
 }
 
 HEADERS_URBAN = {
     'Referer': 'https://www.urbandictionary.com/',
-    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/116.0.0.0 Safari/537.36',
+    'User-Agent' : 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36',
 }
 
 HEADERS_SP = {
     'Referer': 'https://sp-today.com/',
-    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/116.0.0.0 Safari/537.36',
+    'User-Agent' : 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36',
 }
 
-API_KEY = os.environ.get('API_KEY')
+API_KEY = os.getenv("API_KEY")
 
-BASE_GENIUS = os.environ.get('BASE_GENIUS')
-BASE_ANGHAMI = os.environ.get('BASE_ANGHAMI')
-BASE_SONGTELL = os.environ.get('BASE_SONGTELL')
-BASE_LRC = os.environ.get('BASE_LRC')
+BASE_GENIUS = 'https://genius.com/api/'
+BASE_ANGHAMI = 'https://api.anghami.com/gateway.php?type=GETSearchResults&page=0&intra=true&output=jsonhp&disablecountryfilter=true&lang=ar&language=ar&web_medium=Web+Lyrics&filter_type=kalimat&count=18&query='
+BASE_SONGTELL = 'https://www.songtell.com/_next/data/1joJU70PyJzZo5TqLzqQl/en/'
+BASE_LRC = 'https://lrclib.net/api/'
 
-BASE_URBAN = os.environ.get('BASE_URBAN')
-BASE_SP = os.environ.get('BASE_SP')
-BASE_OTD = os.environ.get('BASE_OTD')
+BASE_URBAN = "https://api.urbandictionary.com/v0/autocomplete-extra?term="
+BASE_SP = 'https://api-v2.sp-today.com/api/v1/'
+BASE_OTD = 'https://www.britannica.com/on-this-day'
 
-BASE_YTS_LIST = os.environ.get('BASE_YTS_LIST')
-BASE_YTS_DETAILS = os.environ.get('BASE_YTS_DETAILS')
-BASE_OSUBS = os.environ.get('BASE_OSUBS')
-BASE_OSUBS_FILES = os.environ.get('BASE_OSUBS_FILES')
-BASE_OSUBS_TV = os.environ.get('BASE_OSUBS_TV')
+BASE_YTS_LIST = 'https://movies-api.accel.li/api/v2/list_movies.json?query_term='
+BASE_YTS_DETAILS = 'https://movies-api.accel.li/api/v2/movie_details.json?movie_id='
+BASE_OSUBS = 'https://www.opensubtitles.org/libs/suggest.php?format=json3&SubLanguageID=null&MovieName=' 
+BASE_OSUBS_FILES = 'https://www.opensubtitles.org/en/search/sublanguageid-'
+BASE_OSUBS_TV = 'https://dl.opensubtitles.org/en/download/s/sublanguageid-'
 
-BASE_BOOKS_SEARCH = os.environ.get('BASE_BOOKS_SEARCH')
-BASE_BOOKS_GET = os.environ.get('BASE_BOOKS_GET')
+BASE_BOOKS_SEARCH = 'https://oceanofpdf.com/wp-admin/admin-ajax.php'
+BASE_BOOKS_GET = 'https://degital5.com/Please-Wait-Your-Resource-is-Loading.php'
 
-CHATID = os.environ.get('CHATID')
+CHATID = os.getenv("CHATID")
